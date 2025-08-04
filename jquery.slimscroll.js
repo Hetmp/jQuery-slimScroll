@@ -160,12 +160,12 @@
         // wrap content
         var wrapper = $(divS)
           .addClass(o.wrapperClass)
-          .css({
+          .css($.extend({
             position: 'relative',
             overflow: 'hidden',
             width: o.width,
             height: o.height
-          });
+          }, o.wrapperCss));
 
         // update style for the div
         me.css({
@@ -317,25 +317,57 @@
 
         function _onWheel(e)
         {
-          // use mouse wheel only when mouse is over
-          if (!isOverPanel) { return; }
+            var target = e.target || e.srcTarget || e.srcElement,
+                notSlimScroll = _isKendoGridScrollDone(target, e);
 
-          var e = e || window.event;
+            // use mouse wheel only when mouse is over
+            if (!isOverPanel) { return; }
 
-          var delta = 0;
-          if (e.wheelDelta) { delta = -e.wheelDelta/120; }
-          if (e.detail) { delta = e.detail / 3; }
+            if (!notSlimScroll) { return; }
 
-          var target = e.target || e.srcTarget || e.srcElement;
-          if ($(target).closest('.' + o.wrapperClass).is(me.parent())) {
-            // scroll content
-            scrollContent(delta, true);
-          }
+            var e = e || window.event;
 
-          // stop window scroll
-          if (e.preventDefault && !releaseScroll) { e.preventDefault(); }
-          if (!releaseScroll) { e.returnValue = false; }
+            var delta = 0;
+            if (e.wheelDelta) { delta = -e.wheelDelta/120; }
+            if (e.detail) { delta = e.detail / 3; }
+
+
+            if ($(target).closest('.' + o.wrapperClass).is(me.parent())) {
+                // scroll content
+                scrollContent(delta, true);
+            }
+
+            // stop window scroll
+            if (e.preventDefault && !releaseScroll) { e.preventDefault(); }
+            if (!releaseScroll) { e.returnValue = false; }
         }
+
+        function _isKendoGridScrollDone(target, event) 
+        {
+            const $scrollableDiv = $(target).closest(".k-grid-content");
+            
+            if ($scrollableDiv.length === 0) return true; // No scrollable area                    
+            
+            const scrollTop = $scrollableDiv.scrollTop();
+            const scrollHeight = $scrollableDiv[0].scrollHeight;
+            const clientHeight = $scrollableDiv[0].clientHeight;
+
+            // Case 1: Grid has no scrollable content
+            if (scrollHeight <= clientHeight) {                        
+                return true;// No scroll bar, allow SlimScroll
+            }
+
+            // Case 2: Scrolled to bottom
+            if (event.deltaY > 0) {
+                // Scrolling down: allow SlimScroll if at bottom                        
+                return scrollTop + clientHeight >= scrollHeight - 1;
+            }
+            else {
+                // Scrolling up: allow SlimScroll if at top                        
+                return scrollTop <= 1;
+            }
+        }
+
 
         function scrollContent(y, isWheel, isJump)
         {
